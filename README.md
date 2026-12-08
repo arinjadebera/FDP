@@ -406,7 +406,7 @@ database initialization, prediction inputs, and all Streamlit pages.
 
 ## Author
 
-**Kamalisri Bera**
+**Arin Jade Bera**
 
 Machine Learning • Data Engineering • Software Engineering • Aviation Analytics
 
