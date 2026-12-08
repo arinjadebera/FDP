@@ -37,7 +37,7 @@ The target variable is `ARR_DEL15`:
 ### Data Engineering
 
 - Raw dataset validation and profiling
-- Cancelled, diverted, duplicate, and missing-record handling
+- Cancelled, diverted, and missing-record handling
 - Route, schedule, airport, time, and distance feature engineering
 - Trainable preprocessing with numeric scaling and categorical encoding
 - Modular processed-data and model artifacts
@@ -55,7 +55,7 @@ The target variable is `ARR_DEL15`:
 
 - Interactive Streamlit prediction interface
 - Delay/no-delay classification
-- Prediction confidence where supported
+- Delay-probability and on-time-probability estimates
 - SQLite prediction-history storage
 - Model-performance dashboard
 - Project and system information pages
@@ -130,12 +130,13 @@ For detailed design decisions and implementation notes, see [Engineering Decisio
 Checks the source dataset structure and required columns before training begins.
 
 ### 2. Data Profiling
-
-Summarizes dataset shape, types, distributions, missing values, and target balance.
+The profiling script summarizes dataset shape, types, distributions,
+missing values, and target balance. It is available as
+`python scripts/profile.py` and is not included in `main.py`.
 
 ### 3. Data Cleaning
 
-Handles invalid, cancelled, diverted, duplicate, and incomplete records that are unsuitable for supervised delay prediction.
+Removes cancelled and diverted flights and resets the cleaned dataset index.
 
 ### 4. Feature Engineering
 
@@ -159,7 +160,8 @@ Generates classification metrics and visual diagnostics for model comparison and
 
 ### 9. Prediction and Persistence
 
-Loads the selected model and preprocessing artifacts, generates predictions in the Streamlit application, and stores submitted results in SQLite.
+Loads the Random Forest model and preprocessing artifact, generates probabilities
+and a binary prediction in the Streamlit application, and stores submissions in SQLite.
 
 ---
 
@@ -219,6 +221,8 @@ FDP/
 │   ├── train.py
 │   ├── optimize.py
 │   ├── evaluate.py
+│   ├── profile.py
+│   ├── eda.py
 │   └── build_database.py
 ├── src/
 │   ├── analysis/
@@ -320,6 +324,9 @@ Before using the system for a new dataset period:
 - Re-run preprocessing and model evaluation.
 - Replace stale serialized artifacts.
 
+The source filename expected by the preprocessing and database scripts is
+`data/raw/T_ONTIME_REPORTING.csv`.
+
 ---
 
 ## Generated Outputs
@@ -346,9 +353,20 @@ The application compares multiple classifiers using held-out test data. The eval
 - ROC AUC
 - Classification report
 - Confusion matrix
-- Training and validation behavior
 
 Model selection should consider both aggregate metrics and the cost of false positives versus false negatives. In an operational setting, missed delayed flights may be more costly than a false alert.
+
+The saved test metrics provide the following snapshot:
+
+| Model | Accuracy | Precision | Recall | F1 | ROC AUC |
+|---|---:|---:|---:|---:|---:|
+| Random Forest | 77.66% | 42.99% | 23.07% | 30.02% | 57.52% |
+| Decision Tree | 75.10% | 40.32% | 41.31% | 40.81% | 62.63% |
+| Logistic Regression | 61.25% | 29.12% | 60.31% | 39.28% | 60.91% |
+| Gradient Boosting | 79.93% | 69.45% | 6.11% | 11.24% | 52.70% |
+
+Random Forest is the model loaded by the prediction page. These metrics do not
+establish it as the best model for every operational objective.
 
 ---
 
@@ -398,5 +416,4 @@ Machine Learning • Data Engineering • Software Engineering • Aviation Anal
 
 - U.S. Bureau of Transportation Statistics
 - BTS On-Time Performance Data
-#   F D P  
- 
+#
